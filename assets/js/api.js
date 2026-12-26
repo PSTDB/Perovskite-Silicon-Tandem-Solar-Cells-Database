@@ -1,6 +1,6 @@
 // API configuration for the GitHub Pages frontend.
 // The Flask API remains hosted on PythonAnywhere.
-const API_BASE = "https://sptdlab.pythonanywhere.com";
+const API_BASE = "PSTDB.pythonanywhere.com";
 const TOKEN_KEY = "sptd_api_token";
 
 function getToken() { return sessionStorage.getItem(TOKEN_KEY); }
