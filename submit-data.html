@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Submit Data · Perovskite–Silicon Database</title><link rel="stylesheet" href="./assets/css/style.css"></head>
+<body class="workspace-page">
+<header class="topbar"><div class="brand"><span class="brand-mark">SP</span><div><strong>Perovskite–Silicon</strong><small>Scientific Database</small></div></div><nav class="dashboard-nav"><span class="role-badge" id="userBadge">Loading…</span><a href="./dashboard.html">Database</a><button id="logout" class="ghost">Log out</button></nav></header>
+<main class="form-page"><section class="form-hero"><p class="eyebrow">CONTRIBUTE DATA</p><h1>Submit a new database record</h1><p>Your entry will not be added to the public database immediately. It will first be sent to the administrator for review and approval.</p></section>
+<section class="panel submission-panel"><div class="submission-tools"><div><h2>Database fields</h2><p>Enter the values under the same headings used in the current database. Empty fields are allowed.</p></div><div class="table-search wide-search"><span>⌕</span><input id="fieldSearch" placeholder="Search database headings…"></div></div>
+<form id="submissionForm"><div id="fieldGrid" class="field-grid"></div>
+<label class="notes-field"><span>Additional notes / explanation</span><textarea name="additional_notes" rows="6" placeholder="Add any context that may help the administrator review this submission (source details, assumptions, clarifications, etc.)."></textarea></label>
+<div class="submit-row"><p class="muted">After submission, the record will remain pending until the administrator approves it.</p><button class="primary" type="submit">Send for admin review <span>→</span></button></div><p id="submitError" class="error"></p></form></section></main>
+<div class="success-overlay" id="successOverlay"><div class="success-card"><div class="success-check">✓</div><p class="eyebrow">SUBMISSION RECEIVED</p><h2>Thank you for your contribution.</h2><p id="successMessage">Your data has been sent to the administrator for review.</p><div class="success-actions"><a class="primary button-link" href="./dashboard.html">Return to database</a><button class="secondary" id="newSubmission">Submit another record</button></div></div></div>
+<script src="./assets/js/api.js"></script><script>
+(async()=>{
+ const user=await requireUser(['user','admin']); if(!user)return;
+ document.getElementById('userBadge').textContent=`${user.role[0].toUpperCase()+user.role.slice(1)} · ${user.username}`;
+ const meta=await apiFetch('/api/columns'); if(!meta.ok){document.getElementById('submitError').textContent='Could not load database fields.';return;}
+ const columns=(await meta.json()).columns, grid=document.getElementById('fieldGrid'), form=document.getElementById('submissionForm'), search=document.getElementById('fieldSearch');
+ columns.forEach(col=>{const label=document.createElement('label');label.className='data-field';label.dataset.name=col.toLowerCase();const span=document.createElement('span');span.textContent=col;const input=document.createElement('input');input.name=col;if(col==='data_entered_by'){input.value=user.username;input.readOnly=true;}label.append(span,input);grid.appendChild(label);});
+ search.placeholder=`Search ${columns.length} database headings…`;
+ search.addEventListener('input',()=>{const q=search.value.toLowerCase();document.querySelectorAll('.data-field').forEach(el=>el.classList.toggle('field-hidden',!el.dataset.name.includes(q)));});
+ form.addEventListener('submit',async e=>{e.preventDefault();const btn=form.querySelector('button[type=submit]');btn.disabled=true;document.getElementById('submitError').textContent='';const fd=new FormData(form),data={};columns.forEach(col=>data[col]=fd.get(col));const r=await apiFetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data,additional_notes:fd.get('additional_notes')})});const body=await r.json();btn.disabled=false;if(!r.ok){document.getElementById('submitError').textContent=body.error||'Could not submit data.';return;}document.getElementById('successMessage').textContent=body.message;document.getElementById('successOverlay').classList.add('show');});
+ document.getElementById('newSubmission').onclick=()=>{form.reset();const by=form.querySelector('[name="data_entered_by"]');if(by)by.value=user.username;document.getElementById('successOverlay').classList.remove('show');window.scrollTo({top:0,behavior:'smooth'});};
+ document.getElementById('logout').onclick=logoutAndGoHome;
+})();
+</script></body></html>
